@@ -1,0 +1,6 @@
+from_station_id,to_station_id,length_km,capacity,speed_limit_kmph,track_type
+S100,S101,50.2,2,90,double
+S101,S102,40.8,1,80,single
+S102,S103,55.3,3,100,double
+S103,S104,35.5,1,90,single
+S100,S102,75.0,2,80,double

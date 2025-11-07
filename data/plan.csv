@@ -1,0 +1,4 @@
+train_id,route_choice,optimal_route,suggested_route,estimated_delay,time_saved
+T200,Route_A,S100 → S101 → S103,S100 → S101 → S103,105.0,0.0
+T201,Route_B,S101 → S103 → S104,S101 → S103 → S104,75.0,0.0
+T202,Route_C,S100 → S101 → S103 → S104,S100 → S101 → S103 → S104,125.0,0.0

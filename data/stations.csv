@@ -1,0 +1,6 @@
+station_id,station_name,latitude,longitude,platforms
+S100,Station_0,29.5,74.5,4
+S101,Station_1,30.1,75.0,3
+S102,Station_2,30.8,74.8,5
+S103,Station_3,31.2,75.4,2
+S104,Station_4,31.5,74.9,6

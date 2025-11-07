@@ -1,0 +1,4 @@
+train_id,origin_station,destination_station,departure_time,arrival_time,train_type
+T200,S100,S103,06:00,08:45,express
+T201,S101,S104,07:30,10:15,local
+T202,S100,S104,05:45,09:30,express
