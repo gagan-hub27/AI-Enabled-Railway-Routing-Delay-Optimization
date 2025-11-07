@@ -1,64 +1,111 @@
-import os
+import numpy as np
 import pandas as pd
+import os
 
-def create_data_folder(folder="data"):
-    os.makedirs(folder, exist_ok=True)
-    return folder
+# Ensure data folder exists
+os.makedirs("data", exist_ok=True)
 
-def save_csv(folder, filename, df):
-    path = os.path.join(folder, filename)
-    df.to_csv(path, index=False)
-    print(f"Created {path}")
+np.random.seed(42)  # for reproducibility
 
-def main():
-    folder = create_data_folder("data")
+# 1. Generate stations.csv
+n_stations = 10
+station_ids = [f"S{100+i}" for i in range(n_stations)]
+station_names = [f"Station_{i}" for i in range(n_stations)]
+latitudes = np.random.uniform(29.0, 32.0, size=n_stations)
+longitudes = np.random.uniform(74.0, 77.0, size=n_stations)
+platforms = np.random.randint(2, 8, size=n_stations)
 
-    # stations.csv
-    stations_df = pd.DataFrame({
-        "station_id": ["S100","S101","S102","S103","S104"],
-        "station_name": ["Station_0","Station_1","Station_2","Station_3","Station_4"],
-        "latitude": [29.5,30.1,30.8,31.2,31.5],
-        "longitude": [74.5,75.0,74.8,75.4,74.9],
-        "platforms": [4,3,5,2,6]
-    })
-    save_csv(folder, "stations.csv", stations_df)
+stations_df = pd.DataFrame({
+    "station_id": station_ids,
+    "station_name": station_names,
+    "latitude": latitudes,
+    "longitude": longitudes,
+    "platforms": platforms
+})
+stations_df.to_csv("data/stations.csv", index=False)
 
-    # segments.csv
-    segments_df = pd.DataFrame({
-        "from_station_id": ["S100","S101","S102","S103","S100"],
-        "to_station_id":   ["S101","S102","S103","S104","S102"],
-        "length_km":       [50.2,40.8,55.3,35.5,75.0],
-        "capacity":        [2,1,3,1,2],
-        "speed_limit_kmph": [90,80,100,90,80],
-        "track_type":      ["double","single","double","single","double"]
-    })
-    save_csv(folder, "segments.csv", segments_df)
+# 2. Generate segments.csv
+n_segments = n_stations - 1
+from_ids = station_ids[:-1]
+to_ids = station_ids[1:]
+length_km = np.random.uniform(20.0, 80.0, size=n_segments)
+capacity = np.random.randint(1, 4, size=n_segments)
+speed_limit = np.random.choice([80, 90, 100, 110], size=n_segments)
 
-    # schedule.csv
-    schedule_df = pd.DataFrame({
-        "train_id":           ["T200","T201","T202"],
-        "origin_station":     ["S100","S101","S100"],
-        "destination_station":["S103","S104","S104"],
-        "departure_time":     ["06:00","07:30","05:45"],
-        "arrival_time":       ["08:45","10:15","09:30"],
-        "train_type":         ["express","local","express"]
-    })
-    save_csv(folder, "schedule.csv", schedule_df)
+segments_df = pd.DataFrame({
+    "from_station_id": from_ids,
+    "to_station_id": to_ids,
+    "length_km": length_km,
+    "capacity": capacity,
+    "speed_limit_kmph": speed_limit,
+    "track_type": ["double" if cap > 1 else "single" for cap in capacity]
+})
+segments_df.to_csv("data/segments.csv", index=False)
 
-    # predictions.csv
-    predictions_df = pd.DataFrame({
-        "train_id":        ["T200","T201","T202"],
-        "predicted_delay": [12.5,8.3,15.0]
-    })
-    save_csv(folder, "predictions.csv", predictions_df)
+# 3. Generate schedule.csv
+n_trains = 5
+train_ids = [f"T{200+i}" for i in range(n_trains)]
+origins = np.random.choice(station_ids[:-2], size=n_trains)
+destinations = np.random.choice(station_ids[2:], size=n_trains)
+departure_times = pd.to_datetime("2025-11-10 06:00") + pd.to_timedelta(np.random.randint(0, 720, size=n_trains), unit="m")
+arrival_times = departure_times + pd.to_timedelta(np.random.randint(90, 300, size=n_trains), unit="m")
+stops_list = [f"{orig}|{dest}" for orig, dest in zip(origins, destinations)]
+train_types = np.random.choice(["express", "local", "freight"], size=n_trains)
 
-    # plan.csv
-    plan_df = pd.DataFrame({
-        "train_id":     ["T200","T201","T202"],
-        "route_choice": ["Route_A","Route_B","Route_C"],
-        "optimal_route": ["","", ""]
-    })
-    save_csv(folder, "plan.csv", plan_df)
+schedule_df = pd.DataFrame({
+    "train_id": train_ids,
+    "origin_station_id": origins,
+    "destination_station_id": destinations,
+    "departure_time": departure_times.strftime("%H:%M"),
+    "arrival_time": arrival_times.strftime("%H:%M"),
+    "stops": stops_list,
+    "train_type": train_types
+})
+schedule_df.to_csv("data/schedule.csv", index=False)
 
-if __name__ == "__main__":
-    main()
+# 4. Generate delay_history.csv
+records = []
+for train_id, stop in zip(train_ids, stops_list):
+    for _ in range(3):  # simulate 3 stop events per train
+        station = np.random.choice(station_ids)
+        scheduled_arrival = pd.to_datetime("2025-11-10") + pd.to_timedelta(np.random.randint(300, 600), unit="m")
+        delay_minutes = np.random.randint(0, 60)
+        actual_arrival = scheduled_arrival + pd.to_timedelta(delay_minutes, unit="m")
+        cause = np.random.choice(["signal_failure", "weather", "maintenance", "other"])
+        records.append({
+            "train_id": train_id,
+            "station_id": station,
+            "scheduled_arrival": scheduled_arrival.strftime("%Y-%m-%d %H:%M"),
+            "actual_arrival": actual_arrival.strftime("%Y-%m-%d %H:%M"),
+            "delay_minutes": delay_minutes,
+            "date": scheduled_arrival.date().isoformat(),
+            "cause": cause
+        })
+
+delay_df = pd.DataFrame(records)
+delay_df.to_csv("data/delay_history.csv", index=False)
+
+# 5. Generate predictions.csv
+predictions_df = pd.DataFrame({
+    "train_id": train_ids,
+    "predicted_delay": np.random.uniform(5, 25, size=n_trains).round(1)
+})
+predictions_df.to_csv("data/predictions.csv", index=False)
+
+# 6. Generate plan.csv (uses 'optimal_route' column for dashboard compatibility)
+routes = ["Route_A", "Route_B", "Route_C"]
+plan_df = pd.DataFrame({
+    "train_id": train_ids,
+    "optimal_route": np.random.choice(routes, size=n_trains)
+})
+plan_df.to_csv("data/plan.csv", index=False)
+
+print("✅ Generated CSV files in the data/ folder:")
+print("   - stations.csv")
+print("   - segments.csv")
+print("   - schedule.csv")
+print("   - delay_history.csv")
+print("   - predictions.csv")
+print("   - plan.csv")
+
+
